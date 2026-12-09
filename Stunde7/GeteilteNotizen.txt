@@ -1,0 +1,13 @@
+<div> Ein allgemeiner Container, um andere HTML-Elemente zu gruppieren.
+
+<section> Gruppiert zusammengehörige Inhalte innerhalb eines größeren Bereichs.
+
+<main> Beinhaltet den Hauptinhalt einer Webseite.
+
+<footer> Definiert den Fußbereich einer Webseite oder eines Abschnitts.
+
+<nav> Gruppiert Elemente, die zur Navigation einer Webseite dienen.
+
+<article> Beinhaltet einen eigenständigen, in sich geschlossenen Inhaltsbereich.
+
+<aside> Beinhaltet ergänzende Inhalte, die zum Hauptinhalt gehören.
