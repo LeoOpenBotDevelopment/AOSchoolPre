@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Semantik-Quiz</title>
+<meta name="claude:search" content="Ein ruhiges Quiz auf Deutsch über semantische HTML-Elemente: aside, article, main, section, div, nav und footer. Man klickt Antworten an und sieht, wie richtig oder falsch sie waren, mit Balken und Prozentwertung. Weiche Farben, Karten-Optik, Hell- und Dunkelmodus.">
+<style>
+/* ==========================================================
+   1. FARBEN & VARIABLEN
+   Alle Farben stehen hier – zum Anpassen reicht diese Stelle.
+   ========================================================== */
+
+:root {
+  /* Seite & Karte */
+  --bg: #f6f1e9;
+  --bg2: #e9efe6;
+  --card: rgba(255, 255, 255, 0.72);
+  --line: rgba(60, 50, 40, 0.12);
+
+  /* Text */
+  --ink: #2f2a25;
+  --mute: #7d746a;
+
+  /* Akzent (Buttons, Hover, Fokus) */
+  --accent: #6f8f72;
+  --accent-ink: #ffffff;
+
+  /* Antwort-Optionen */
+  --opt: #fbf8f3;
+  --opt-line: #d9d0c3;
+  --fill: #e4ddd1;
+
+  /* Ergebnisfarben: grün = richtig, orange = teilweise, rot = falsch */
+  --g-bg: #e3eed9;
+  --g-line: #86a967;
+  --g-fill: #b9d5a0;
+
+  --o-bg: #fbebcf;
+  --o-line: #d1a04a;
+  --o-fill: #f2cf8f;
+
+  --r-bg: #f7dcd6;
+  --r-line: #cf7a6b;
+  --r-fill: #eeb0a5;
+
+  /* Schatten */
+  --shadow: 0 20px 50px -25px rgba(70, 55, 35, 0.35);
+
+  /* Sicherer Abstand auf Handys mit Notch */
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+}
+
+/* ----------------------------------------------------------
+   Dunkelmodus (automatisch, wenn das Gerät dunkel eingestellt ist)
+   ---------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1d211e;
+    --bg2: #232a26;
+    --card: rgba(40, 46, 42, 0.75);
+    --line: rgba(255, 255, 255, 0.09);
+
+    --ink: #ece7de;
+    --mute: #9a9388;
+
+    --accent: #86a98a;
+    --accent-ink: #17201a;
+
+    --opt: #2b322d;
+    --opt-line: #3d463f;
+    --fill: #3a443d;
+
+    --g-bg: #2b3a2a;
+    --g-line: #6f9a5c;
+    --g-fill: #456a3d;
+
+    --o-bg: #3d3424;
+    --o-line: #b88a3c;
+    --o-fill: #6e5326;
+
+    --r-bg: #402a27;
+    --r-line: #b8625a;
+    --r-fill: #753a34;
+
+    --shadow: 0 20px 50px -25px rgba(0, 0, 0, 0.7);
+    color-scheme: dark;
+  }
+}
+
+/* Gleiche Werte, falls der Dunkelmodus fest per data-theme gesetzt wird */
+:root[data-theme="dark"] {
+  --bg: #1d211e;
+  --bg2: #232a26;
+  --card: rgba(40, 46, 42, 0.75);
+  --line: rgba(255, 255, 255, 0.09);
+
+  --ink: #ece7de;
+  --mute: #9a9388;
+
+  --accent: #86a98a;
+  --accent-ink: #17201a;
+
+  --opt: #2b322d;
+  --opt-line: #3d463f;
+  --fill: #3a443d;
+
+  --g-bg: #2b3a2a;
+  --g-line: #6f9a5c;
+  --g-fill: #456a3d;
+
+  --o-bg: #3d3424;
+  --o-line: #b88a3c;
+  --o-fill: #6e5326;
+
+  --r-bg: #402a27;
+  --r-line: #b8625a;
+  --r-fill: #753a34;
+
+  --shadow: 0 20px 50px -25px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
+
+/* ==========================================================
+   2. GRUNDLAGEN
+   ========================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  padding: clamp(16px, 5vw, 56px) 16px;
+
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+
+  color: var(--ink);
+  font-family: "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  /* Sanfter Farbverlauf im Hintergrund */
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 60% 45% at 12% 8%, var(--bg2), transparent 70%),
+    radial-gradient(ellipse 55% 50% at 90% 95%, var(--bg2), transparent 70%);
+  background-attachment: fixed;
+}
+
+main {
+  width: 100%;
+  max-width: 640px;
+}
+
+
+/* ==========================================================
+   3. ANIMATIONEN
+   ========================================================== */
+
+/* Karte schwebt beim Laden leicht hoch */
+@keyframes rein {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Fragen und Antworten gleiten von oben ein */
+@keyframes fadeDown {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+
+/* ==========================================================
+   4. KARTE (der Rahmen um das Quiz)
+   ========================================================== */
+
+.karte {
+  padding: clamp(20px, 4vw, 34px);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+
+  /* Milchglas-Effekt */
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+
+  animation: rein 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+
+/* ==========================================================
+   5. KOPFZEILE & FORTSCHRITT
+   ========================================================== */
+
+.kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.marke {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+#zaehler {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+}
+
+/* Reihe kleiner Balken, einer pro Frage */
+#fortschritt {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 26px;
+}
+
+.punkt {
+  flex: 1;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--fill);
+  transition: background 0.5s ease, transform 0.5s ease;
+}
+
+/* Aktuelle Frage */
+.punkt.jetzt {
+  background: var(--accent);
+  opacity: 0.55;
+  transform: scaleY(1.4);
+}
+
+/* Bewertete Fragen */
+.punkt.green  { background: var(--g-line); }
+.punkt.orange { background: var(--o-line); }
+.punkt.red    { background: var(--r-line); }
+
+
+/* ==========================================================
+   6. FRAGE & ANLEITUNG
+   ========================================================== */
+
+#frage {
+  min-height: 2.7em;
+  margin: 0 0 8px;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(20px, 4.6vw, 25px);
+  font-weight: 400;
+  line-height: 1.35;
+
+  animation: fadeDown 0.5s ease-out;
+}
+
+#anleitung {
+  margin: 0 0 22px;
+  font-size: 14px;
+  color: var(--mute);
+}
+
+
+/* ==========================================================
+   7. ANTWORT-OPTIONEN
+   ========================================================== */
+
+#antwort-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.antwort-option {
+  /* Standard-Button-Optik entfernen */
+  all: unset;
+  box-sizing: border-box;
+
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  overflow: hidden;
+  cursor: pointer;
+
+  background: var(--opt);
+  border: 1px solid var(--opt-line);
+  border-radius: 12px;
+
+  animation: fadeDown 0.5s ease-out both;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease,
+    background 0.4s ease;
+}
+
+/* Antworten erscheinen leicht nacheinander */
+.antwort-option:nth-child(2) { animation-delay: 0.05s; }
+.antwort-option:nth-child(3) { animation-delay: 0.10s; }
+.antwort-option:nth-child(4) { animation-delay: 0.15s; }
+
+/* Hover, Klick, Tastaturfokus */
+.antwort-option:not(:disabled):hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 8px 18px -10px rgba(60, 50, 40, 0.35);
+}
+
+.antwort-option:not(:disabled):active {
+  transform: scale(0.99);
+}
+
+.antwort-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Nach der Antwort: nicht mehr klickbar */
+.antwort-option:disabled {
+  cursor: default;
+}
+
+/* Die gewählte Antwort bekommt einen Ring */
+.gewaehlt {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* Der farbige Balken, der sich nach der Antwort füllt */
+.antwort-op-fueller {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--fill);
+  transition:
+    width 0.8s cubic-bezier(0.3, 0.7, 0.2, 1),
+    background 0.4s ease;
+}
+
+/* Text über dem Balken */
+.antwort-text {
+  position: relative;
+  z-index: 2;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 10px 16px;
+
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.antwort-text code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+
+/* Prozentwert rechts, erscheint erst nach der Antwort */
+.wert {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--mute);
+
+  opacity: 0;
+  transition: opacity 0.5s ease 0.3s;
+}
+
+.antwort-option:disabled .wert {
+  opacity: 1;
+}
+
+
+/* ==========================================================
+   8. ERGEBNISFARBEN
+   Werden per JavaScript als Klasse gesetzt.
+   ========================================================== */
+
+/* Grün: (fast) richtig */
+.green.antwort-option {
+  background: var(--g-bg);
+  border-color: var(--g-line);
+}
+.green .antwort-op-fueller {
+  background: var(--g-fill);
+}
+
+/* Orange: teilweise richtig */
+.orange.antwort-option {
+  background: var(--o-bg);
+  border-color: var(--o-line);
+}
+.orange .antwort-op-fueller {
+  background: var(--o-fill);
+}
+
+/* Rot: eher falsch */
+.red.antwort-option {
+  background: var(--r-bg);
+  border-color: var(--r-line);
+}
+.red .antwort-op-fueller {
+  background: var(--r-fill);
+}
+
+
+/* ==========================================================
+   9. BUTTONS UNTEN
+   ========================================================== */
+
+.fuss {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 48px;
+  margin-top: 18px;
+}
+
+button.knopf {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 99px;
+  cursor: pointer;
+
+  font: inherit;
+  font-size: 15px;
+  color: var(--accent-ink);
+  background: var(--accent);
+  box-shadow: 0 8px 18px -10px var(--accent);
+
+  transition: transform 0.2s ease, filter 0.2s ease, opacity 0.3s ease;
+}
+
+button.knopf:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+button.knopf:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* "Nächste Frage"-Button: unsichtbar, bis geantwortet wurde */
+#nf {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+}
+
+#nf.display {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+/* "Quiz wiederholen"-Button: nur am Ende sichtbar */
+#wiederholen {
+  display: none;
+}
+
+#wiederholen.display {
+  display: inline-block;
+  animation: fadeDown 0.5s ease-out;
+}
+
+
+/* ==========================================================
+   10. ENDERGEBNIS
+   ========================================================== */
+
+.ergebnis {
+  min-height: 96px;
+  cursor: default;
+}
+
+.ergebnis .antwort-text {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  min-height: 96px;
+
+  font-family: Georgia, serif;
+  font-size: 18px;
+}
+
+.ergebnis .klein {
+  font-family: "Nunito", "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  color: var(--mute);
+}
+
+/* Der Ergebnisbalken füllt sich etwas langsamer */
+.ergebnis .antwort-op-fueller {
+  transition-duration: 1.4s;
+}
+
+
+/* ==========================================================
+   11. FUSSZEILE & BARRIEREFREIHEIT
+   ========================================================== */
+
+footer {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--mute);
+}
+
+/* Wer Animationen reduziert haben möchte, bekommt keine */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="karte">
+    <div class="kopf"><span class="marke">Semantik-Quiz</span><span id="zaehler"></span></div>
+    <div id="fortschritt"></div>
+    <h1 id="frage"></h1>
+    <p id="anleitung">Wähle die Antwort, die du für am passendsten hältst. Nicht jede falsche Antwort ist gleich falsch.</p>
+    <div id="antwort-container"></div>
+    <div class="fuss">
+      <button class="knopf" id="nf"><span id="nf-text">Nächste Frage in:</span> <span id="countdown">6</span></button>
+      <button class="knopf" id="wiederholen">Quiz wiederholen</button>
+    </div>
+  </div>
+  <footer>aside · article · main · section · div · nav · footer</footer>
+</main>
+
+<script>
+const quiz = [
+  { frage: "Welches Element ist für den Hauptnavigationsbereich einer Seite gedacht?",
+    antwort_option: [
+      { prozent: 100, text: "<nav>" }, { prozent: 40, text: "<div>" },
+      { prozent: 15, text: "<aside>" }, { prozent: 10, text: "<footer>" } ] },
+  { frage: "Wie oft sollte <main> auf einer Seite vorkommen?",
+    antwort_option: [
+      { prozent: 100, text: "Genau einmal pro Seite" }, { prozent: 30, text: "Einmal pro <section>" },
+      { prozent: 15, text: "So oft man möchte" }, { prozent: 5, text: "Nie, es ist veraltet" } ] },
+  { frage: "Wofür eignet sich <article>?",
+    antwort_option: [
+      { prozent: 100, text: "Für eigenständigen Inhalt, der auch für sich allein Sinn ergibt, etwa ein Blogbeitrag" },
+      { prozent: 35, text: "Für jeden Container, den man nur zum Stylen braucht" },
+      { prozent: 15, text: "Für die Seitenleiste" }, { prozent: 10, text: "Für den Fußbereich der Seite" } ] },
+  { frage: "Was beschreibt <section> am besten?",
+    antwort_option: [
+      { prozent: 100, text: "Einen thematisch zusammengehörigen Abschnitt, meist mit eigener Überschrift" },
+      { prozent: 45, text: "Einen neutralen Container nur für Layout und Styling" },
+      { prozent: 25, text: "Einen Nebeninhalt wie eine Infobox" }, { prozent: 10, text: "Die komplette Seite" } ] },
+  { frage: "Welcher Inhalt gehört am ehesten in ein <aside>?",
+    antwort_option: [
+      { prozent: 100, text: "Eine Seitenleiste mit Zusatzinfos oder „Das könnte dich auch interessieren“" },
+      { prozent: 40, text: "Eine Gruppe thematisch verwandter Abschnitte" },
+      { prozent: 20, text: "Der zentrale Hauptinhalt der Seite" }, { prozent: 5, text: "Das Copyright am Seitenende" } ] },
+  { frage: "Was gehört typischerweise in ein <footer>?",
+    antwort_option: [
+      { prozent: 100, text: "Kontaktdaten, Copyright und weiterführende Links am Ende" },
+      { prozent: 30, text: "Der Hauptinhalt der Seite" },
+      { prozent: 20, text: "Eine Seitenleiste mit Zusatzinformationen" }, { prozent: 10, text: "Nichts, es darf nicht verwendet werden" } ] },
+  { frage: "Wann ist <div> die richtige Wahl?",
+    antwort_option: [
+      { prozent: 100, text: "Wenn kein passenderes semantisches Element existiert, z. B. zum Gruppieren fürs Styling" },
+      { prozent: 25, text: "Immer, es ist das beste Element für alles" },
+      { prozent: 20, text: "Für die Hauptnavigation" }, { prozent: 5, text: "Nie, es ist verboten" } ] },
+  { frage: "Du baust eine Übersichtsseite mit mehreren Blogbeiträgen. Welche Struktur passt am besten?",
+    antwort_option: [
+      { prozent: 100, text: "Ein <main> mit mehreren <article>" }, { prozent: 35, text: "Ein <main> mit mehreren <div>" },
+      { prozent: 20, text: "Ein <aside> mit mehreren <article>" }, { prozent: 10, text: "Ein <nav> mit mehreren <article>" } ] },
+  { frage: "Darf ein <article> mehrere <section> enthalten?",
+    antwort_option: [
+      { prozent: 100, text: "Ja, ein Beitrag kann sich gut in Abschnitte gliedern" },
+      { prozent: 35, text: "Nur, wenn ein <div> dazwischen steht" },
+      { prozent: 20, text: "Nur innerhalb von <main>" }, { prozent: 5, text: "Nein, das ist nicht erlaubt" } ] },
+  { frage: "Worin unterscheiden sich <section> und <div>?",
+    antwort_option: [
+      { prozent: 100, text: "<section> hat eine inhaltliche Bedeutung, <div> ist rein neutral" },
+      { prozent: 30, text: "Es gibt keinen Unterschied" },
+      { prozent: 15, text: "<div> hat Bedeutung, <section> nicht" }, { prozent: 5, text: "<section> darf nur im <footer> stehen" } ] },
+  { frage: "Ist jede Gruppe von Links automatisch ein Fall für <nav>?",
+    antwort_option: [
+      { prozent: 100, text: "Nein, <nav> ist vor allem für größere, wichtige Navigationsblöcke gedacht" },
+      { prozent: 50, text: "Ja, jede Linkgruppe sollte ein <nav> sein" },
+      { prozent: 25, text: "Nur im <footer> darf <nav> stehen" }, { prozent: 10, text: "Nein, <nav> sollte man gar nicht verwenden" } ] }
+];
+
+let aktuelleFrage = 0, cdInterval = null, gesamtProzent = 0, verlauf = [];
+
+const $ = id => document.getElementById(id);
+const antwortContainer = $("antwort-container"), frageCon = $("frage"), nf = $("nf"),
+      nfNum = $("countdown"), nfText = $("nf-text"), anleitung = $("anleitung"),
+      wiederholen = $("wiederholen"), zaehler = $("zaehler"), fortschritt = $("fortschritt");
+
+function farbe(p){ return p >= 85 ? "green" : p > 35 ? "orange" : "red"; }
+
+function zeichneFortschritt(){
+  fortschritt.innerHTML = "";
+  quiz.forEach((_, i) => {
+    const d = document.createElement("div");
+    d.className = "punkt";
+    if (verlauf[i] !== undefined) d.classList.add(farbe(verlauf[i]));
+    else if (i === aktuelleFrage - 1) d.classList.add("jetzt");
+    fortschritt.appendChild(d);
+  });
+}
+
+nf.onclick = () => { clearInterval(cdInterval); nf.classList.remove("display"); naechsteFrage(); };
+
+wiederholen.onclick = () => {
+  wiederholen.classList.remove("display");
+  aktuelleFrage = 0; gesamtProzent = 0; verlauf = [];
+  anleitung.style.display = "";
+  naechsteFrage();
+};
+
+function mischen(a){
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+function zeigeFrage(q){
+  frageCon.style.animation = "none"; void frageCon.offsetWidth; frageCon.style.animation = "";
+  frageCon.textContent = q.frage;
+  zaehler.textContent = "Frage " + aktuelleFrage + " von " + quiz.length;
+  antwortContainer.innerHTML = "";
+  zeichneFortschritt();
+
+  mischen(q.antwort_option).forEach(op => {
+    const knopf = document.createElement("button");
+    knopf.className = "antwort-option";
+
+    const fueller = document.createElement("div");
+    fueller.className = "antwort-op-fueller";
+
+    const text = document.createElement("span");
+    text.className = "antwort-text";
+    const label = document.createElement("span");
+    label.textContent = op.text;
+    const wert = document.createElement("span");
+    wert.className = "wert";
+    wert.textContent = op.prozent + " %";
+    text.append(label, wert);
+
+    knopf.append(fueller, text);
+    antwortContainer.appendChild(knopf);
+
+    knopf.onclick = () => {
+      antwortContainer.querySelectorAll(".antwort-option").forEach(b => b.disabled = true);
+      gesamtProzent += op.prozent;
+      verlauf[aktuelleFrage - 1] = op.prozent;
+      knopf.classList.add("gewaehlt");
+
+      const alle = antwortContainer.querySelectorAll(".antwort-option");
+      alle.forEach((b, i) => {
+        const f = b.querySelector(".antwort-op-fueller");
+        const p = parseInt(b.querySelector(".wert").textContent, 10);
+        f.style.width = p + "%";
+        if (b === knopf || p === 100) b.classList.add(farbe(p));
+      });
+      zeichneFortschritt();
+
+      nfText.textContent = aktuelleFrage >= quiz.length ? "Zum Ergebnis in:" : "Nächste Frage in:";
+      nf.classList.add("display");
+      let count = 6;
+      nfNum.textContent = count;
+      clearInterval(cdInterval);
+      cdInterval = setInterval(() => {
+        count--; nfNum.textContent = count;
+        if (count <= 0) { clearInterval(cdInterval); nf.classList.remove("display"); naechsteFrage(); }
+      }, 1000);
+    };
+  });
+}
+
+function zeigeErgebnis(){
+  const ergebnis = Math.round(gesamtProzent / quiz.length);
+  let titel;
+  if (ergebnis >= 85) titel = "Ausgezeichnet! 🌿";
+  else if (ergebnis >= 65) titel = "Sehr gut gemacht! 🌼";
+  else if (ergebnis >= 40) titel = "Gut, du bist auf einem guten Weg 🌱";
+  else titel = "Da geht noch was, beim nächsten Mal klappt es besser";
+  const f = ergebnis >= 65 ? "green" : "orange";
+
+  frageCon.textContent = "Quiz beendet. Danke fürs Mitmachen!";
+  zaehler.textContent = "Ergebnis";
+  antwortContainer.innerHTML = "";
+  anleitung.style.display = "none";
+  fortschritt.querySelectorAll(".punkt").forEach(p => p.classList.remove("jetzt"));
+
+  const box = document.createElement("div");
+  box.className = "antwort-option ergebnis " + f;
+  const fueller = document.createElement("div");
+  fueller.className = "antwort-op-fueller";
+  const text = document.createElement("span");
+  text.className = "antwort-text";
+  const t1 = document.createElement("span"); t1.textContent = titel;
+  const t2 = document.createElement("span"); t2.className = "klein";
+  t2.textContent = "Deine Antworten waren zu " + ergebnis + " % richtig.";
+  text.append(t1, t2);
+  box.append(fueller, text);
+  antwortContainer.appendChild(box);
+
+  requestAnimationFrame(() => requestAnimationFrame(() => { fueller.style.width = ergebnis + "%"; }));
+  wiederholen.classList.add("display");
+}
+
+function naechsteFrage(){
+  if (aktuelleFrage < quiz.length) { aktuelleFrage++; zeigeFrage(quiz[aktuelleFrage - 1]); }
+  else zeigeErgebnis();
+}
+
+naechsteFrage();
+</script>
+</body>
+</html>
